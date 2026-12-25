@@ -1,332 +1,325 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import Image from "next/image";
+import { Award, Briefcase, Check, Download, Eye, GraduationCap } from "lucide-react";
+import CertificateViewer from "./CertificateViewer";
+import Reveal from "./Reveal";
+import SectionHeading from "./SectionHeading";
+import { useSettings } from "./SettingsProvider";
+import type { Certification, Skill, TimelineItem } from "@/lib/types";
+import { defaultCertifications, defaultSkills, defaultTimeline } from "@/lib/defaults";
 
-interface ResumeSectionProps {
-  themeColor: string;
+
+
+
+
+const filters = [
+  { id: "all", label: "All" },
+  { id: "experience", label: "Experience" },
+  { id: "education", label: "Education" },
+] as const;
+type Filter = (typeof filters)[number]["id"];
+
+interface ResumeProps {
+  timeline?: TimelineItem[];
+  skills?: Skill[];
+  certifications?: Certification[];
 }
 
-interface TimelineItem {
-  id: string;
-  period: string;
-  title: string;
-  subtitle: string;
-  description: string;
-  highlights?: string[];
-  type: "education" | "experience";
-}
+export default function ResumeSection({
+  timeline = defaultTimeline,
+  skills = defaultSkills,
+  certifications = defaultCertifications,
+}: ResumeProps) {
+  const st = useSettings();
+  const [filter, setFilter] = useState<Filter>("all");
+  const [cert, setCert] = useState<Certification | null>(null);
+  const [active, setActive] = useState(0);
+  const items = timeline.filter((t) => filter === "all" || t.type === filter);
+  const current = items[Math.min(active, items.length - 1)];
 
-export default function ResumeSection({ themeColor }: ResumeSectionProps) {
-  const [activeCategory, setActiveCategory] = useState<"all" | "experience" | "education">("all");
-  const [hoveredCard, setHoveredCard] = useState<string | null>(null);
+  /* ── filter tabs: sliding highlight ── */
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [tab, setTab] = useState({ left: 0, width: 0 });
+  useLayoutEffect(() => {
+    const place = () => {
+      const el = tabRefs.current[filter];
+      if (el) setTab({ left: el.offsetLeft, width: el.offsetWidth });
+    };
+    place();
+    const t = setTimeout(place, 300);
+    document.fonts?.ready.then(place);
+    window.addEventListener("resize", place);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("resize", place);
+    };
+  }, [filter]);
 
-  const educationData: TimelineItem[] = [
-    {
-      id: "edu-1",
-      period: "2028 - 2030",
-      title: "Master of Design",
-      subtitle: "University of Design",
-      description: "Advanced specialization in User Experience (UX), Design Systems, Interactive Prototyping, and Digital Product Strategy.",
-      highlights: ["Specialized in Design Systems & UI Architecture", "Lead UX Researcher for Industry Capstone Projects"],
-      type: "education",
-    },
-    {
-      id: "edu-2",
-      period: "2024 - 2028",
-      title: "Bachelor of Engineering in Electronics and Communication Engineering",
-      subtitle: "Anna University",
-      description: "Core engineering fundamentals, software development methodologies, embedded systems, and web technological foundations.",
-      highlights: ["Graduated with Academic Excellence", "Head of Web & Tech Committee"],
-      type: "education",
-    },
-  ];
+  /* ── timeline: line fills as you scroll, entries light up when reached ── */
+  const listRef = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    let raf = 0;
+    const update = () => {
+      const ol = listRef.current;
+      if (!ol) return;
+      const mark = window.innerHeight * 0.55;
+      const r = ol.getBoundingClientRect();
+      const p = Math.min(1, Math.max(0, (mark - r.top) / r.height));
+      ol.style.setProperty("--p", String(p));
+      let idx = 0;
+      ol.querySelectorAll<HTMLElement>("[data-step]").forEach((li, i) => {
+        const reached = li.getBoundingClientRect().top < mark;
+        li.dataset.reached = String(reached);
+        if (reached) idx = i;
+      });
+      setActive((a) => (a === idx ? a : idx));
+    };
+    const onScroll = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(update);
+    };
+    raf = requestAnimationFrame(update);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [filter]);
 
-  const experienceData: TimelineItem[] = [
-    {
-      id: "exp-1",
-      period: "2024 - Present",
-      title: "Web Designer and Web Developer",
-      subtitle: "At Vcinnovate Solutions LLP",
-      description: "Designing and developing responsive, high-performance web applications using modern front-end technologies and interactive design principles.",
-      highlights: [
-        "Architected modern responsive UI solutions for client projects",
-        "Improved website performance scores and cross-browser responsiveness by 35%",
-        "Collaborated closely with cross-functional teams to ship pixel-perfect web designs",
-      ],
-      type: "experience",
-    },
-    {
-      id: "exp-2",
-      period: "2024",
-      title: "Internship as Web Designer and Web Developer",
-      subtitle: "At Vcinnovate Solutions LLP",
-      description: "Gained hands-on practical experience in web interface design, HTML/CSS structuring, component styling, and client web deployment.",
-      highlights: [
-        "Crafted custom UI mockups and converted them into clean code",
-        "Assisted senior engineers in bug fixes and responsive layout optimization",
-      ],
-      type: "experience",
-    },
-  ];
-
-  const skills = [
-    { name: "Web Design & UI/UX", level: 95 },
-    { name: "Frontend Development (React / Next.js)", level: 90 },
-    { name: "HTML5 / CSS3 / Tailwind", level: 95 },
-    { name: "JavaScript / TypeScript", level: 88 },
-    { name: "Figma & Wireframing", level: 92 },
-  ];
-
-  const certifications = [
-    { title: "Certified Web Developer", issuer: "Vcinnovate Academy", year: "2024" },
-    { title: "UI/UX & Design Systems", issuer: "Design Guild", year: "2025" },
-  ];
-
-  const filteredEducation = activeCategory === "experience" ? [] : educationData;
-  const filteredExperience = activeCategory === "education" ? [] : experienceData;
+  const jumpTo = (i: number) => {
+    const el = listRef.current?.querySelectorAll<HTMLElement>("[data-step]")[i];
+    if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.3, behavior: "smooth" });
+  };
 
   return (
-    <section id="resume" className="p-4 sm:p-6 md:p-12 max-w-5xl mx-auto text-gray-800 animate-fadeIn">
-      {/* Header Section with Title & Download CV CTA */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between border-b border-gray-200 pb-4 mb-6 sm:mb-8">
-        <div>
-          <span className="text-xs uppercase tracking-widest text-gray-400 font-semibold">Career & Education</span>
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-gray-900 tracking-tight mt-1 flex items-center gap-2 sm:gap-3">
-            RESUME
-            <span className="w-8 sm:w-12 h-1 rounded-full inline-block transition-all duration-300" style={{ backgroundColor: themeColor }} />
-          </h2>
-        </div>
-
-        {/* Filter Buttons & Download CTA */}
-        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 mt-4 md:mt-0">
-          <div className="bg-gray-100 p-1 rounded-lg flex gap-1 border border-gray-200 text-xs font-medium">
-            <button
-              onClick={() => setActiveCategory("all")}
-              className={`px-2.5 sm:px-3 py-1.5 rounded-md transition-all duration-200 ${
-                activeCategory === "all" ? "bg-white text-gray-900 shadow-sm font-semibold" : "text-gray-600 hover:text-gray-900"
-              }`}
-            >
-              All
-            </button>
-            <button
-              onClick={() => setActiveCategory("education")}
-              className={`px-2.5 sm:px-3 py-1.5 rounded-md transition-all duration-200 ${
-                activeCategory === "education" ? "bg-white text-gray-900 shadow-sm font-semibold" : "text-gray-600 hover:text-gray-900"
-              }`}
-            >
-              Education
-            </button>
-            <button
-              onClick={() => setActiveCategory("experience")}
-              className={`px-2.5 sm:px-3 py-1.5 rounded-md transition-all duration-200 ${
-                activeCategory === "experience" ? "bg-white text-gray-900 shadow-sm font-semibold" : "text-gray-600 hover:text-gray-900"
-              }`}
-            >
-              Experience
-            </button>
-          </div>
-
-          <a
-            href="/resume"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-bold text-white rounded-full shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-0.5 active:translate-y-0"
-            style={{ backgroundColor: "#F59E0B" }}
-            title="Download & Print 4-Page A4 Resume"
-          >
-            {/* Download Icon matching user image */}
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-            </svg>
-            <span>Download CV</span>
-          </a>
-        </div>
-      </div>
-
-      {/* Main Grid Content */}
-      <div className="grid lg:grid-cols-2 gap-10">
-        {/* EDUCATION COLUMN */}
-        {(activeCategory === "all" || activeCategory === "education") && (
-          <div className="space-y-6">
-            <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-xl shadow-sm text-white transition-all duration-300" style={{ backgroundColor: themeColor }}>
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 14l9-5-9-5-9 5 9 5z" />
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0112 20.055a11.952 11.952 0 01-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
-                </svg>
+    <section id="resume" className="relative py-24 md:py-28">
+      <div className="mx-auto max-w-6xl px-6">
+        {/* ── Header ── */}
+        <Reveal>
+          <div className="text-center flex flex-col items-center">
+            <div className="[&>div]:mb-8 [&_h2]:text-center [&>div>div]:justify-center">
+              <SectionHeading index="02" section="Resume" />
+            </div>
+            <div className="flex flex-wrap justify-center items-center gap-3 mb-16">
+              <div className="glass-panel relative flex rounded-full p-1.5">
+                <span
+                  aria-hidden
+                  className="resume-tab absolute top-1.5 bottom-1.5 rounded-full"
+                  style={{ left: tab.left, width: tab.width }}
+                />
+                {filters.map((f) => {
+                  const count = timeline.filter((t) => f.id === "all" || t.type === f.id).length;
+                  const on = filter === f.id;
+                  return (
+                    <button
+                      key={f.id}
+                      ref={(el) => {
+                        tabRefs.current[f.id] = el;
+                      }}
+                      onClick={() => {
+                        setFilter(f.id);
+                        setActive(0);
+                      }}
+                      className={`relative z-10 flex items-center gap-2 px-5 py-2 rounded-full text-sm font-medium cursor-pointer transition-colors duration-300 ${
+                        on ? "text-[color:var(--on-accent)]" : "text-muted hover:text-foreground"
+                      }`}
+                      style={on && !tab.width ? { background: "var(--accent-gradient)" } : undefined}
+                    >
+                      {f.label}
+                      <span
+                        className={`text-[10px] font-mono w-5 h-5 rounded-full grid place-items-center transition-colors duration-300 ${
+                          on ? "bg-white/25" : "bg-foreground/[0.06]"
+                        }`}
+                      >
+                        {count}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
-              <h3 className="text-xl font-bold text-gray-800 tracking-wide">EDUCATION</h3>
-            </div>
-
-            <div className="relative border-l-2 pl-6 ml-4 space-y-8" style={{ borderColor: `${themeColor}40` }}>
-              {filteredEducation.map((item) => (
-                <div
-                  key={item.id}
-                  onMouseEnter={() => setHoveredCard(item.id)}
-                  onMouseLeave={() => setHoveredCard(null)}
-                  className={`group relative p-5 bg-white rounded-xl border border-gray-100 shadow-sm transition-all duration-300 hover:shadow-xl hover:-translate-y-1 ${
-                    hoveredCard === item.id ? "border-l-4" : ""
-                  }`}
-                  style={{ borderLeftColor: hoveredCard === item.id ? themeColor : undefined }}
-                >
-                  {/* Timeline Node Dot */}
-                  <span
-                    className="absolute -left-[31px] top-6 w-3.5 h-3.5 rounded-full border-2 border-white ring-4 transition-transform duration-300 group-hover:scale-125"
-                    style={{ backgroundColor: themeColor, boxShadow: `0 0 0 4px ${themeColor}30` }}
-                  />
-
-                  {/* Date Badge */}
-                  <div className="inline-block px-3 py-1 rounded-full text-xs font-bold text-white shadow-sm mb-3" style={{ backgroundColor: themeColor }}>
-                    {item.period}
-                  </div>
-
-                  {/* Title & Institute */}
-                  <h4 className="text-lg font-bold text-gray-900 leading-snug group-hover:text-gray-900 transition-colors">
-                    {item.title}
-                  </h4>
-                  <p className="text-sm font-medium text-gray-500 mb-3">{item.subtitle}</p>
-
-                  <p className="text-xs text-gray-600 leading-relaxed mb-3">{item.description}</p>
-
-                  {/* Highlights */}
-                  {item.highlights && (
-                    <ul className="space-y-1.5 pt-2 border-t border-gray-100">
-                      {item.highlights.map((h, i) => (
-                        <li key={i} className="flex items-center gap-2 text-xs text-gray-600">
-                          <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: themeColor }} />
-                          {h}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              ))}
+              <a
+                href={st.cvUrl || "/cv?print=1"}
+                target="_blank"
+                rel="noopener noreferrer"
+                {...(st.cvUrl?.startsWith("/") && !st.cvUrl.startsWith("/cv") ? { download: "" } : {})}
+                className="btn-ghost group inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-medium"
+              >
+                <Download size={16} className="text-accent transition-transform duration-300 group-hover:translate-y-0.5 group-hover:animate-bounce" />
+                Download CV
+              </a>
             </div>
           </div>
-        )}
+        </Reveal>
 
-        {/* EXPERIENCE COLUMN */}
-        {(activeCategory === "all" || activeCategory === "experience") && (
-          <div className="space-y-6">
-            <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-xl shadow-sm text-white transition-all duration-300" style={{ backgroundColor: themeColor }}>
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                </svg>
-              </div>
-              <h3 className="text-xl font-bold text-gray-800 tracking-wide">Experience</h3>
-            </div>
-
-            <div className="relative border-l-2 pl-6 ml-4 space-y-8" style={{ borderColor: `${themeColor}40` }}>
-              {filteredExperience.map((item) => (
-                <div
-                  key={item.id}
-                  onMouseEnter={() => setHoveredCard(item.id)}
-                  onMouseLeave={() => setHoveredCard(null)}
-                  className={`group relative p-5 bg-white rounded-xl border border-gray-100 shadow-sm transition-all duration-300 hover:shadow-xl hover:-translate-y-1 ${
-                    hoveredCard === item.id ? "border-l-4" : ""
-                  }`}
-                  style={{ borderLeftColor: hoveredCard === item.id ? themeColor : undefined }}
-                >
-                  {/* Timeline Node Dot */}
-                  <span
-                    className="absolute -left-[31px] top-6 w-3.5 h-3.5 rounded-full border-2 border-white ring-4 transition-transform duration-300 group-hover:scale-125"
-                    style={{ backgroundColor: themeColor, boxShadow: `0 0 0 4px ${themeColor}30` }}
-                  />
-
-                  {/* Date Badge */}
-                  <div className="inline-block px-3 py-1 rounded-full text-xs font-bold text-white shadow-sm mb-3" style={{ backgroundColor: themeColor }}>
-                    {item.period}
-                  </div>
-
-                  {/* Title & Company */}
-                  <h4 className="text-lg font-bold text-gray-900 leading-snug group-hover:text-gray-900 transition-colors">
-                    {item.title}
-                  </h4>
-                  <p className="text-sm font-medium text-gray-500 mb-3">{item.subtitle}</p>
-
-                  <p className="text-xs text-gray-600 leading-relaxed mb-3">{item.description}</p>
-
-                  {/* Highlights */}
-                  {item.highlights && (
-                    <ul className="space-y-1.5 pt-2 border-t border-gray-100">
-                      {item.highlights.map((h, i) => (
-                        <li key={i} className="flex items-start gap-2 text-xs text-gray-600">
-                          <span className="w-1.5 h-1.5 rounded-full mt-1 flex-shrink-0" style={{ backgroundColor: themeColor }} />
-                          <span>{h}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* EXTRA FEATURE: TECHNICAL SKILLS & CERTIFICATIONS */}
-      <div className="mt-14 pt-8 border-t border-gray-200 grid md:grid-cols-2 gap-8">
-        {/* SKILL PROGRESS SECTION */}
-        <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-shadow">
-          <div className="flex items-center gap-2 mb-6">
-            <svg className="w-5 h-5" style={{ color: themeColor }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
-            </svg>
-            <h4 className="text-lg font-bold text-gray-800">Technical Skills</h4>
-          </div>
-
-          <div className="space-y-4">
-            {skills.map((skill) => (
-              <div key={skill.name}>
-                <div className="flex justify-between text-xs font-semibold text-gray-700 mb-1.5">
-                  <span>{skill.name}</span>
-                  <span style={{ color: themeColor }}>{skill.level}%</span>
-                </div>
-                <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
-                  <div
-                    className="h-full rounded-full transition-all duration-1000 ease-out"
-                    style={{ width: `${skill.level}%`, backgroundColor: themeColor }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* CERTIFICATIONS & HONORS */}
-        <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between">
-          <div>
-            <div className="flex items-center gap-2 mb-6">
-              <svg className="w-5 h-5" style={{ color: themeColor }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 004.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 003.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 000 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 00-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 00-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 00-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 000-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 003.138-3.138z" />
-              </svg>
-              <h4 className="text-lg font-bold text-gray-800">Certifications & Honors</h4>
-            </div>
-
-            <div className="space-y-4">
-              {certifications.map((cert, idx) => (
-                <div key={idx} className="flex items-center justify-between p-3 rounded-xl bg-gray-50 border border-gray-100 hover:bg-gray-100/60 transition-colors">
-                  <div>
-                    <h5 className="text-xs font-bold text-gray-900">{cert.title}</h5>
-                    <p className="text-[11px] text-gray-500">{cert.issuer}</p>
-                  </div>
-                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-full text-white" style={{ backgroundColor: themeColor }}>
-                    {cert.year}
+        <div className="grid lg:grid-cols-[0.8fr_1.2fr] gap-10 lg:gap-16 items-start">
+          {/* ── Left: sticky "now reading" panel (desktop) ── */}
+          <aside className="hidden lg:block sticky top-32">
+            <Reveal variant="left">
+              <div className="card p-8 overflow-hidden">
+                <div className="flex items-center justify-between">
+                  <span className="eyebrow !text-muted">Now viewing</span>
+                  <span className="font-mono text-xs text-muted tabular-nums">
+                    <span className="text-accent font-semibold">{String(Math.min(active, items.length - 1) + 1).padStart(2, "0")}</span>
+                    {" / "}
+                    {String(items.length).padStart(2, "0")}
                   </span>
                 </div>
-              ))}
-            </div>
-          </div>
 
-          <div className="mt-6 pt-4 border-t border-gray-100 text-center">
-            <p className="text-xs text-gray-500 italic">
-              "Dedicated to continuous learning and crafting exceptional digital design experiences."
-            </p>
-          </div>
+                {current && (
+                  <div key={current.id} className="resume-swap mt-6">
+                    <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-accent">
+                      {current.type === "experience" ? <Briefcase size={14} /> : <GraduationCap size={14} />}
+                      {current.type}
+                    </p>
+                    <p className="mt-3 font-serif italic text-6xl leading-[0.95] text-gradient">{current.period}</p>
+                    <p className="mt-4 text-sm text-muted">{current.subtitle}</p>
+                  </div>
+                )}
+
+                {/* step list */}
+                <ol className="mt-8 pt-6 border-t border-line space-y-1">
+                  {items.map((it, i) => {
+                    const on = i === Math.min(active, items.length - 1);
+                    return (
+                      <li key={it.id}>
+                        <button
+                          onClick={() => jumpTo(i)}
+                          className={`group w-full flex items-center gap-3 py-2 text-left cursor-pointer transition-colors ${
+                            on ? "text-foreground" : "text-muted hover:text-foreground"
+                          }`}
+                        >
+                          <span
+                            className="h-[2px] rounded-full transition-all duration-500"
+                            style={{
+                              width: on ? 28 : 12,
+                              background: on ? "var(--accent-gradient)" : "var(--line)",
+                            }}
+                          />
+                          <span className={`text-sm truncate transition-transform duration-300 ${on ? "font-semibold translate-x-1" : ""}`}>
+                            {it.title}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
+            </Reveal>
+          </aside>
+
+          {/* ── Right: timeline ── */}
+          <ol key={filter} ref={listRef} className="resume-line relative pl-14 md:pl-16">
+            {items.map((item, i) => {
+              const Icon = item.type === "experience" ? Briefcase : GraduationCap;
+              return (
+                <li key={item.id} data-step data-reached="false" className="resume-step relative pb-10 last:pb-0">
+                  {/* node */}
+                  <span className="resume-node absolute left-[-3.5rem] md:left-[-4rem] top-6 w-10 h-10 md:w-11 md:h-11 rounded-full grid place-items-center">
+                    <Icon size={16} />
+                  </span>
+
+                  <Reveal variant="right" delay={60}>
+                    <article className="resume-card card card-hover group relative p-6 md:p-8 overflow-hidden">
+                      {/* watermark number */}
+                      <span aria-hidden className="resume-num absolute right-5 top-3 font-black text-[5.5rem] leading-none select-none">
+                        {String(i + 1).padStart(2, "0")}
+                      </span>
+
+                      <div className="relative flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wider bg-accent/10 text-accent">
+                          <Icon size={12} /> {item.type}
+                        </span>
+                        <span className="lg:hidden font-mono text-xs text-muted">{item.period}</span>
+                      </div>
+
+                      <h3 className="relative mt-4 text-xl md:text-2xl font-semibold text-foreground leading-snug">{item.title}</h3>
+                      <p className="relative mt-1 text-sm font-medium text-accent">{item.subtitle}</p>
+                      <p className="relative mt-3 text-sm text-muted leading-relaxed">{item.description}</p>
+
+                      <ul className="relative mt-5 space-y-2.5">
+                        {item.highlights.map((h, j) => (
+                          <li
+                            key={h}
+                            className="resume-hl flex gap-3 text-sm text-foreground/85"
+                            style={{ transitionDelay: `${250 + j * 120}ms` }}
+                          >
+                            <span className="resume-check mt-0.5 w-5 h-5 rounded-full grid place-items-center flex-shrink-0">
+                              <Check size={12} strokeWidth={3} />
+                            </span>
+                            {h}
+                          </li>
+                        ))}
+                      </ul>
+                    </article>
+                  </Reveal>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+
+        {/* ── Skills: animated bars ── */}
+        <Reveal>
+          <h3 className="mt-28 mb-10 text-center text-2xl md:text-3xl font-bold text-foreground">
+            Skills &amp; <span className="font-serif italic font-normal text-gradient">expertise</span>
+          </h3>
+        </Reveal>
+        <div className="grid md:grid-cols-2 gap-4">
+          {skills.map((s, i) => (
+            <Reveal key={s.name} delay={i * 90} variant="up" className={i === skills.length - 1 ? "md:col-span-2" : ""}>
+              <div className="card card-hover skill-card group p-5 md:p-6">
+                <div className="flex items-baseline justify-between gap-4">
+                  <p className="font-semibold text-foreground">{s.name}</p>
+                  <p className="font-mono text-sm text-accent tabular-nums">{s.level}%</p>
+                </div>
+                <div className="skill-track mt-4 h-2.5 rounded-full overflow-hidden">
+                  <div
+                    className="skill-fill h-full rounded-full"
+                    style={{ "--lv": s.level / 100, transitionDelay: `${200 + i * 90}ms` } as React.CSSProperties}
+                  />
+                </div>
+              </div>
+            </Reveal>
+          ))}
+        </div>
+
+        {/* ── Certifications: ticket cards, click to view ── */}
+        <div className="mt-6 grid sm:grid-cols-2 gap-4">
+          {certifications.map((c, i) => (
+            <Reveal key={c.title} delay={i * 100} variant="zoom">
+              <button type="button" onClick={() => setCert(c)} className="cert-ticket card group relative flex w-full items-stretch overflow-hidden text-left cursor-pointer" aria-label={`View certificate: ${c.title}`}>
+                <div className="flex items-center gap-4 p-5 flex-1 min-w-0">
+                  {c.image ? (
+                    <span className="cert-thumb relative w-14 h-12 rounded-xl overflow-hidden flex-shrink-0">
+                      <Image src={c.image} alt="" fill unoptimized sizes="56px" className="object-cover" />
+                    </span>
+                  ) : (
+                    <span className="btn-gradient w-12 h-12 rounded-2xl grid place-items-center flex-shrink-0 transition-transform duration-500 group-hover:rotate-[-12deg] group-hover:scale-110">
+                      <Award size={20} />
+                    </span>
+                  )}
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-muted">Certificate</p>
+                    <p className="mt-0.5 font-semibold text-foreground truncate">{c.title}</p>
+                    <p className="text-sm text-muted truncate">{c.issuer}</p>
+                    <span className="cert-view">View certificate <Eye size={13} /></span>
+                  </div>
+                </div>
+                <div className="cert-stub relative flex items-center justify-center px-6">
+                  <span className="font-serif italic text-3xl text-gradient">{c.year}</span>
+                </div>
+                <span aria-hidden className="cert-shine" />
+              </button>
+            </Reveal>
+          ))}
         </div>
       </div>
+
+      {cert && <CertificateViewer cert={cert} owner={st.fullName} onClose={() => setCert(null)} />}
     </section>
   );
 }
-

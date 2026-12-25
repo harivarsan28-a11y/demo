@@ -1,167 +1,306 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import { ArrowUpRight, Briefcase, Cake, Globe2, Mail, MapPin } from "lucide-react";
+import Reveal from "./Reveal";
+import SectionHeading from "./SectionHeading";
+import { useSettings } from "./SettingsProvider";
+import { parseAccentParts, parseStat } from "@/lib/settings";
+import type { Service } from "@/lib/types";
 
-interface AboutSectionProps {
-  themeColor: string;
-}
+const prefersReducedMotion = () =>
+  typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export default function AboutSection({ themeColor }: AboutSectionProps) {
-  const personalInfo = [
-    { label: "Age:", value: "19" },
-    { label: "Residence:", value: "INDIA" },
-    { label: "Address:", value: "TAMIL NADU, INDIA" },
-    { label: "E-mail:", value: "harivarsan28@gmail.com", isLink: true },
-  ];
+/* ── 3D card that tilts toward the cursor, with a moving glare ── */
+function TiltCard({ children }: { children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
 
-  const services = [
-    {
-      icon: (
-        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-        </svg>
-      ),
-      title: "Web Design",
-      description: "Crafting modern, visually stunning, and responsive websites customized for modern brands.",
-    },
-    {
-      icon: (
-        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
-        </svg>
-      ),
-      title: "UI/UX Specialist",
-      description: "Designing user-centric wireframes, design systems, and prototypes that maximize user engagement.",
-    },
-    {
-      icon: (
-        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
-        </svg>
-      ),
-      title: "Frontend Development",
-      description: "Building fast, clean, and scalable frontend web applications using React, Next.js, and TypeScript.",
-    },
-    {
-      icon: (
-        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
-        </svg>
-      ),
-      title: "Responsive Solutions",
-      description: "Ensuring pixel-perfect display across desktop, tablet, and mobile devices seamlessly.",
-    },
-  ];
-
-  const stats = [
-    { label: "Years Experience", value: "3+" },
-    { label: "Completed Projects", value: "25+" },
-    { label: "Happy Clients", value: "20+" },
-    { label: "Design Awards", value: "5" },
-  ];
+  const onMove = (e: React.MouseEvent) => {
+    const el = ref.current;
+    if (!el || prefersReducedMotion()) return;
+    const r = el.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width; // 0..1
+    const y = (e.clientY - r.top) / r.height;
+    el.style.setProperty("--ry", `${(x - 0.5) * 18}deg`);
+    el.style.setProperty("--rx", `${(0.5 - y) * 14}deg`);
+    el.style.setProperty("--gx", `${x * 100}%`);
+    el.style.setProperty("--gy", `${y * 100}%`);
+    el.dataset.active = "true";
+  };
+  const onLeave = () => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.setProperty("--ry", "0deg");
+    el.style.setProperty("--rx", "0deg");
+    el.dataset.active = "false";
+  };
 
   return (
-    <section id="about" className="p-4 sm:p-6 md:p-12 max-w-5xl mx-auto text-gray-800">
-      {/* Header */}
-      <div className="border-b border-gray-200/80 pb-4 mb-6 sm:mb-8">
-        <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-gray-900 tracking-tight flex items-center gap-2 sm:gap-3">
-          About <span style={{ color: themeColor }}>Me</span>
-          <span className="w-8 sm:w-12 h-1 rounded-full inline-block transition-all duration-300" style={{ backgroundColor: themeColor }} />
-        </h2>
-        <p className="text-xs sm:text-sm md:text-base font-semibold text-gray-500 mt-1 tracking-wide">
-          Web Designer & UI/UX Specialist
-        </p>
-      </div>
+    <div ref={ref} className="tilt-stage" onMouseMove={onMove} onMouseLeave={onLeave}>
+      {children}
+    </div>
+  );
+}
 
-      {/* Main Grid: Story Bio & Personal Info Box */}
-      <div className="grid md:grid-cols-12 gap-6 md:gap-8 mb-8 sm:mb-12 items-start">
-        {/* Bio Text */}
-        <div className="md:col-span-7 space-y-4 sm:space-y-5 text-gray-600 leading-relaxed text-xs sm:text-sm md:text-base">
-          <p className="p-4 sm:p-5 bg-white/90 backdrop-blur-sm rounded-2xl border border-gray-100 shadow-sm border-l-4 transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5" style={{ borderLeftColor: themeColor }}>
-            I'm <strong className="text-gray-900 font-bold">Harivarsan Srinivasan</strong>, a passionate web designer and UI/UX specialist dedicated to creating sleek, functional, and visually striking digital experiences.
-          </p>
-          <p className="p-4 sm:p-5 bg-white/90 backdrop-blur-sm rounded-2xl border border-gray-100 shadow-sm border-l-4 transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5" style={{ borderLeftColor: themeColor }}>
-            My goal is to craft modern digital products that seamlessly bridge user needs and brand aesthetics through crisp layouts, intuitive design systems, and responsive front-end development.
-          </p>
-        </div>
+/* ── Paragraph whose words light up one by one as you scroll ── */
+function ScrollWords({ parts }: { parts: { text: string; accent?: boolean }[] }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const words = parts.flatMap((p) => p.text.split(" ").filter(Boolean).map((w) => ({ w, accent: p.accent })));
+  const [lit, setLit] = useState(0);
 
-        {/* Personal Details Card */}
-        <div className="md:col-span-5 bg-white p-5 sm:p-6 rounded-3xl border border-gray-100 shadow-md hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 relative overflow-hidden group">
-          {/* Accent top gradient line */}
-          <div className="absolute top-0 left-0 right-0 h-1.5 transition-all duration-300" style={{ backgroundColor: themeColor }} />
+  useEffect(() => {
+    let raf = 0;
+    const update = () => {
+      const el = ref.current;
+      if (!el) return;
+      if (prefersReducedMotion()) return setLit(words.length);
+      const r = el.getBoundingClientRect();
+      const vh = window.innerHeight;
+      const p = Math.min(1, Math.max(0, (vh * 0.85 - r.top) / (vh * 0.45)));
+      setLit(Math.round(p * words.length));
+    };
+    const onScroll = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(update);
+    };
+    raf = requestAnimationFrame(update);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [words.length]);
 
-          <h3 className="text-sm sm:text-base font-bold text-gray-900 mb-4 pb-2 border-b border-gray-100 flex items-center justify-between">
-            <span>Personal Information</span>
-            <span className="w-2.5 h-2.5 rounded-full animate-ping" style={{ backgroundColor: themeColor }} />
-          </h3>
+  return (
+    <p ref={ref} className="text-2xl md:text-[2rem] leading-snug font-medium text-foreground tracking-tight">
+      {words.map((x, i) => (
+        <span
+          key={i}
+          className={`scroll-word ${i < lit ? "is-lit" : ""} ${x.accent ? "text-gradient font-semibold" : ""}`}
+        >
+          {x.w}{" "}
+        </span>
+      ))}
+    </p>
+  );
+}
 
-          <div className="space-y-2.5 sm:space-y-3.5">
-            {personalInfo.map((info, index) => (
-              <div
-                key={index}
-                className="flex items-center justify-between py-1.5 border-b border-gray-100 last:border-0 group/row hover:bg-gray-50/80 px-1 sm:px-2 rounded-lg transition-colors text-xs"
-              >
-                <span className="font-bold text-gray-600 uppercase tracking-wider">{info.label}</span>
-                {info.isLink ? (
-                  <a
-                    href={`mailto:${info.value}`}
-                    className="font-bold hover:underline transition-colors break-all text-right ml-2"
-                    style={{ color: themeColor }}
-                  >
-                    {info.value}
-                  </a>
-                ) : (
-                  <span className="font-bold text-gray-800 text-right ml-2">{info.value}</span>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
+/* ── Number that counts up the first time it scrolls into view.
+      Starts at the real value, so it never shows 0 if animation can't run. ── */
+function CountUp({ to, suffix }: { to: number; suffix: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [n, setN] = useState(to);
 
-      {/* Stats Bar */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-8 sm:mb-12">
-        {stats.map((stat, idx) => (
-          <div
-            key={idx}
-            className="bg-white/90 backdrop-blur-sm p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-gray-100 shadow-sm text-center transition-all duration-300 hover:shadow-xl hover:-translate-y-1.5 group cursor-default"
-          >
-            <div className="text-2xl sm:text-3xl md:text-4xl font-black transition-transform duration-300 group-hover:scale-110" style={{ color: themeColor }}>
-              {stat.value}
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || prefersReducedMotion() || !("IntersectionObserver" in window)) return;
+    // Only animate numbers that are still below the fold when the page loads
+    if (el.getBoundingClientRect().top < window.innerHeight) return;
+
+    let raf = requestAnimationFrame(() => setN(0));
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return;
+        io.disconnect();
+        const start = performance.now();
+        const tick = (t: number) => {
+          const p = Math.min(1, (t - start) / 1600);
+          setN(Math.round(to * (1 - Math.pow(1 - p, 4))));
+          if (p < 1) raf = requestAnimationFrame(tick);
+        };
+        raf = requestAnimationFrame(tick);
+      },
+      { threshold: 0.5 }
+    );
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      cancelAnimationFrame(raf);
+    };
+  }, [to]);
+
+  return (
+    <span ref={ref} className="tabular-nums">
+      {n}
+      {suffix}
+    </span>
+  );
+}
+
+export default function AboutSection({ services }: { services: Service[] }) {
+  const st = useSettings();
+  const years = parseStat(st.statYears);
+  const chips = [
+    { label: "Age", value: st.age, icon: Cake },
+    { label: "From", value: st.from, icon: Globe2 },
+    { label: "Based in", value: st.basedIn, icon: MapPin },
+    { label: "Freelance", value: st.freelanceStatus, icon: Briefcase, live: /avail/i.test(st.freelanceStatus) },
+  ].filter((c) => c.value);
+  const stats = [
+    { ...parseStat(st.statYears), label: "Years experience" },
+    { ...parseStat(st.statProjects), label: "Projects done" },
+    { ...parseStat(st.statClients), label: "Happy clients" },
+    { ...parseStat(st.statAwards), label: "Design awards" },
+  ];
+  return (
+    <section id="about" className="relative py-24 md:py-32">
+      <div className="mx-auto max-w-6xl px-6">
+        <Reveal>
+          <SectionHeading index="01" section="About" />
+        </Reveal>
+
+        <div className="grid lg:grid-cols-[0.85fr_1.15fr] gap-14 lg:gap-20 items-start">
+          {/* ── Left: 3D photo card + info chips ── */}
+          <div className="lg:sticky lg:top-28">
+            <Reveal variant="flip">
+              <TiltCard>
+                <div className="tilt-card relative mx-auto max-w-sm">
+                  {/* gradient back plate — drifts opposite to the tilt */}
+                  <div className="tilt-back absolute inset-0 rounded-[2rem]" style={{ background: "var(--accent-gradient)" }} />
+
+                  <div className="tilt-front relative rounded-[2rem] bg-surface p-3 shadow-2xl shadow-black/10 border border-line">
+                    <div className="relative aspect-square rounded-[1.5rem] overflow-hidden bg-foreground/[0.04]">
+                      <Image
+                        src={st.photo || "/alex-avatar.jpg"}
+                        alt={st.fullName}
+                        fill
+                        sizes="(min-width: 1024px) 360px, 90vw"
+                        className="tilt-photo object-cover"
+                      />
+                    </div>
+                    <div className="tilt-pop flex items-center justify-between px-2 pt-4 pb-1">
+                      <div>
+                        <p className="font-semibold text-foreground">{st.fullName}</p>
+                        <p className="text-xs text-muted">{st.title}</p>
+                      </div>
+                      <span className="btn-gradient w-10 h-10 rounded-full grid place-items-center text-xs font-black">
+                        {st.initials}
+                      </span>
+                    </div>
+                    {/* moving glare */}
+                    <span aria-hidden className="tilt-glare absolute inset-0 rounded-[2rem] pointer-events-none" />
+                  </div>
+
+                  {/* Spinning text badge */}
+                  <div className="tilt-badge absolute -top-7 -right-6 w-28 h-28">
+                    <div className="absolute inset-0 rounded-full bg-surface border border-line shadow-xl" />
+                    <svg viewBox="0 0 100 100" className="absolute inset-0 animate-spin-slow" aria-hidden>
+                      <defs>
+                        <path id="aboutBadge" d="M50,50 m-37,0 a37,37 0 1,1 74,0 a37,37 0 1,1 -74,0" />
+                      </defs>
+                      <text className="fill-[color:var(--muted)] text-[9px] font-mono uppercase">
+                        <textPath href="#aboutBadge" textLength="226" lengthAdjust="spacing">Years of design • UI/UX • Web •</textPath>
+                      </text>
+                    </svg>
+                    <p className="absolute inset-0 grid place-items-center text-2xl font-bold text-gradient">
+                      <span>
+                        <CountUp to={years.value} suffix={years.suffix} />
+                      </span>
+                    </p>
+                  </div>
+                </div>
+              </TiltCard>
+            </Reveal>
+
+            <div className="mt-10 grid grid-cols-2 gap-3 max-w-sm mx-auto">
+              {chips.map((c, i) => {
+                const Icon = c.icon;
+                return (
+                  <Reveal key={c.label} delay={120 + i * 90} variant="zoom">
+                    <div className="card card-hover chip-card group flex items-center gap-3 px-3.5 py-3">
+                      <span className="chip-icon grid place-items-center w-9 h-9 rounded-xl flex-shrink-0">
+                        <Icon size={16} />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-[11px] uppercase tracking-wider text-muted">{c.label}</p>
+                        <p
+                          className={`mt-0.5 text-sm font-semibold flex items-center gap-1.5 ${
+                            c.live ? "text-emerald-700 dark:text-emerald-300" : "text-foreground"
+                          }`}
+                        >
+                          {c.live && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />}
+                          {c.value}
+                        </p>
+                      </div>
+                    </div>
+                  </Reveal>
+                );
+              })}
             </div>
-            <div className="text-[11px] sm:text-xs font-extrabold text-gray-500 mt-1 uppercase tracking-wider">{stat.label}</div>
           </div>
-        ))}
-      </div>
 
-      {/* Services / What I Do Section */}
-      <div>
-        <h3 className="text-lg sm:text-xl font-bold text-gray-900 mb-4 sm:mb-6 flex items-center gap-2">
-          <span>What I Do</span>
-          <span className="h-0.5 w-10 sm:w-12 rounded-full" style={{ backgroundColor: themeColor }} />
-        </h3>
+          {/* ── Right: story, stats, services ── */}
+          <div>
+            <ScrollWords
+              parts={parseAccentParts(st.aboutHeadline)}
+            />
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
-          {services.map((service, idx) => (
-            <div
-              key={idx}
-              className="p-6 bg-white rounded-3xl border border-gray-100 shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1.5 group relative overflow-hidden"
-            >
-              <div className="w-12 h-12 rounded-2xl flex items-center justify-center text-white mb-4 shadow-md transition-transform duration-500 group-hover:scale-110 group-hover:rotate-3" style={{ backgroundColor: themeColor }}>
-                {service.icon}
-              </div>
-              <h4 className="text-base font-bold text-gray-900 mb-2 group-hover:text-gray-900 transition-colors">
-                {service.title}
-              </h4>
-              <p className="text-xs text-gray-600 leading-relaxed">
-                {service.description}
+            <Reveal delay={80} variant="up">
+              <p className="mt-6 text-muted leading-relaxed text-lg">
+                {st.aboutText}
               </p>
-            </div>
-          ))}
+            </Reveal>
+
+            <dl className="mt-12 grid grid-cols-2 sm:grid-cols-4 border-y border-line">
+              {stats.map((s, i) => (
+                <Reveal
+                  key={s.label}
+                  delay={i * 110}
+                  variant="up"
+                  className={`stat-cell group relative py-6 ${i % 2 === 1 ? "pl-6 border-l border-line" : ""} ${
+                    i === 2 ? "sm:pl-6 sm:border-l sm:border-line" : ""
+                  }`}
+                >
+                  <dt className="text-4xl font-bold text-gradient transition-transform duration-300 group-hover:-translate-y-1">
+                    <CountUp to={s.value} suffix={s.suffix} />
+                  </dt>
+                  <dd className="mt-1 text-xs text-muted">{s.label}</dd>
+                  <span aria-hidden className="stat-bar" />
+                </Reveal>
+              ))}
+            </dl>
+
+            <Reveal delay={80}>
+              <h3 className="mt-14 mb-2 eyebrow">What I do</h3>
+            </Reveal>
+            <ul>
+              {services.map((s, i) => (
+                <li key={`${s.title}-${i}`}>
+                  <Reveal delay={i * 90} variant="right">
+                    <a href="#services" className="service-row group relative flex items-start gap-5 md:gap-8 py-6 px-3 -mx-3 rounded-2xl">
+                      <span className="service-row__num font-mono text-sm text-muted pt-1.5">{String(i + 1).padStart(2, "0")}</span>
+                      <div className="flex-1">
+                        <h4 className="text-xl md:text-2xl font-semibold text-foreground transition-transform duration-500 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover:translate-x-2">
+                          {s.title}
+                        </h4>
+                        <p className="mt-1.5 text-sm text-muted leading-relaxed max-w-md transition-transform duration-500 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover:translate-x-2">
+                          {s.description}
+                        </p>
+                      </div>
+                      <span className="service-arrow btn-ghost w-11 h-11 rounded-full grid place-items-center flex-shrink-0">
+                        <ArrowUpRight size={18} />
+                      </span>
+                      <span aria-hidden className="service-row__line" />
+                    </a>
+                  </Reveal>
+                </li>
+              ))}
+            </ul>
+
+            <Reveal>
+              <a
+                href={`mailto:${st.email}`}
+                className="btn-gradient mt-10 inline-flex items-center gap-2 px-6 py-3.5 rounded-full text-sm"
+              >
+                <Mail size={16} /> {st.email}
+              </a>
+            </Reveal>
+          </div>
         </div>
       </div>
     </section>
   );
 }
-
-

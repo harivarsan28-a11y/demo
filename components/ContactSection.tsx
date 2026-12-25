@@ -1,218 +1,326 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { Check, Clock, Copy, Mail, MapPin, Phone, Send } from "lucide-react";
+import { useSettings } from "./SettingsProvider";
+import Reveal from "./Reveal";
+import { sendContactMessage } from "@/app/actions/contact";
+import { useToast } from "./ToastProvider";
 
-interface ContactSectionProps {
-  themeColor: string;
+const topics = ["Web design", "UI/UX design", "Development", "Redesign", "Something else"];
+
+const headline = ["Let's", "build", "something", "great", "together."];
+
+type FieldProps = {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  type?: string;
+  required?: boolean;
+  textarea?: boolean;
+  max?: number;
+};
+
+/** Input with a label that floats up on focus, and an animated underline. */
+function Field({ label, value, onChange, type = "text", required, textarea, max }: FieldProps) {
+  const filled = value.length > 0;
+  const common = {
+    value,
+    required,
+    placeholder: " ",
+    maxLength: max,
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onChange(e.target.value),
+    className: `cf-input w-full bg-transparent text-foreground outline-none ${textarea ? "min-h-[8.5rem] resize-y pt-7" : "h-14 pt-5"}`,
+  };
+  return (
+    <label className={`cf-field relative block ${filled ? "is-filled" : ""}`}>
+      {textarea ? <textarea rows={4} {...common} /> : <input type={type} {...common} />}
+      <span className="cf-label">
+        {label}
+        {required && <span className="text-accent"> *</span>}
+      </span>
+      <span aria-hidden className="cf-line" />
+      {max && (
+        <span className="absolute right-4 bottom-2 font-mono text-[10px] text-muted tabular-nums">
+          {value.length}/{max}
+        </span>
+      )}
+    </label>
+  );
 }
 
-export default function ContactSection({ themeColor }: ContactSectionProps) {
-  const [formData, setFormData] = useState({
-    fullName: "",
-    email: "",
-    subject: "",
-    message: "",
-  });
+export default function ContactSection() {
+  const st = useSettings();
+  const EMAIL = st.email;
+  const details = [
+    { icon: Mail, title: "Email", value: EMAIL, link: `mailto:${EMAIL}`, copy: true },
+    ...(st.phone ? [{ icon: Phone, title: "Phone", value: st.phone, link: `tel:${st.phone.replace(/[^\d+]/g, "")}`, copy: false }] : []),
+    ...(st.location ? [{ icon: MapPin, title: "Location", value: st.location, link: undefined, copy: false }] : []),
+    ...(st.workingHours ? [{ icon: Clock, title: "Working hours", value: st.workingHours, link: undefined, copy: false }] : []),
+  ];
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [form, setForm] = useState({ fullName: "", email: "", message: "" });
+  const [topic, setTopic] = useState(topics[0]);
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "mailto">("idle");
+  const [error, setError] = useState("");
+  const toast = useToast();
+  const openedAt = useRef(0); // when the form appeared — very fast submits are treated as bots
+  useEffect(() => {
+    openedAt.current = Date.now();
+  }, []);
+  const [copied, setCopied] = useState(false);
 
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!formData.fullName || !formData.email || !formData.message) return;
-
-    setIsSubmitting(true);
-    setTimeout(() => {
-      setIsSubmitting(false);
-      setSubmitted(true);
-      setFormData({ fullName: "", email: "", subject: "", message: "" });
-      setTimeout(() => setSubmitted(false), 5000);
-    }, 1200);
+  const onPanelMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const el = panelRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    el.style.setProperty("--px", `${e.clientX - r.left}px`);
+    el.style.setProperty("--py", `${e.clientY - r.top}px`);
   };
 
-  const contactDetails = [
-    {
-      icon: (
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-        </svg>
-      ),
-      title: "Email Me",
-      value: "harivarsan28@gmail.com",
-      link: "mailto:harivarsan28@gmail.com",
-    },
-    {
-      icon: (
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-        </svg>
-      ),
-      title: "Location",
-      value: "TAMIL NADU, INDIA",
-    },
-    {
-      icon: (
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
-      ),
-      title: "Working Hours",
-      value: "Mon - Sat: 9am - 7pm",
-    },
-  ];
+  const copyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(EMAIL);
+      setCopied(true);
+      toast.show({ kind: "success", title: "Email copied", text: EMAIL, duration: 2500 });
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      window.location.href = `mailto:${EMAIL}`;
+    }
+  };
+
+  // Saves the message on the server (database + email alert). If the server has no
+  // database set up yet, falls back to opening the visitor's email app.
+  const openMailto = () => {
+    const subject = `${topic} — enquiry from ${form.fullName}`;
+    const body = `${form.message}\n\n— ${form.fullName}\n${form.email}`;
+    window.location.href = `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.fullName || !form.email || !form.message) return;
+    setError("");
+    setStatus("sending");
+    const tid = toast.show({ kind: "loading", title: "Sending your message…", text: "This only takes a moment." });
+    const started = Date.now();
+    let res: Awaited<ReturnType<typeof sendContactMessage>>;
+    try {
+      res = await sendContactMessage({
+        name: form.fullName,
+        email: form.email,
+        topic,
+        message: form.message,
+        elapsedMs: openedAt.current ? Date.now() - openedAt.current : 0,
+      });
+    } catch {
+      res = { ok: false, fallback: true };
+    }
+    // let the paper plane finish flying
+    await new Promise((r) => setTimeout(r, Math.max(0, 900 - (Date.now() - started))));
+    if (res.ok) {
+      setStatus("sent");
+      toast.update(tid, {
+        kind: "success",
+        title: "Message sent!",
+        text: `Thanks, ${form.fullName.split(" ")[0]} — I'll reply to ${form.email} within 24 hours.`,
+      });
+    } else if ("fallback" in res && res.fallback) {
+      openMailto();
+      setStatus("mailto");
+      toast.update(tid, { kind: "info", title: "Opening your email app…", text: "Your message is ready there — just press send." });
+    } else {
+      const msg = "error" in res && res.error ? res.error : "Something went wrong. Please try again.";
+      setError(msg);
+      setStatus("idle");
+      toast.update(tid, { kind: "error", title: "Message not sent", text: msg });
+    }
+  };
+
+  const reset = () => {
+    setForm({ fullName: "", email: "", message: "" });
+    setTopic(topics[0]);
+    setStatus("idle");
+    setError("");
+  };
 
   return (
-    <section id="contact" className="p-4 sm:p-6 md:p-12 max-w-5xl mx-auto text-gray-800 animate-fadeIn">
-      {/* Header matching exact image mockup */}
-      <div className="border-b border-gray-200 pb-4 mb-6 sm:mb-8">
-        <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-gray-900 tracking-tight flex items-center gap-2 sm:gap-3">
-          Contact <span style={{ color: themeColor }}>Me</span>
-          <span className="w-8 sm:w-12 h-1 rounded-full inline-block transition-all duration-300" style={{ backgroundColor: themeColor }} />
-        </h2>
-        <p className="text-xs sm:text-sm text-gray-500 mt-1">Get in touch for web design inquiries, collaborations, or freelance projects.</p>
-      </div>
+    <section id="contact" className="relative py-24 md:py-32">
+      <div className="mx-auto max-w-6xl px-6">
+        <Reveal variant="zoom">
+          <div
+            ref={panelRef}
+            onMouseMove={onPanelMove}
+            className="contact-panel relative overflow-hidden rounded-[2.5rem] p-7 sm:p-10 md:p-14"
+            style={{ color: "var(--on-accent)" }}
+          >
+            {/* Decorations */}
+            <span aria-hidden className="cp-blob cp-blob--a" />
+            <span aria-hidden className="cp-blob cp-blob--b" />
+            <span aria-hidden className="cp-spot" />
+            <div aria-hidden className="absolute inset-0 opacity-20 [background-image:radial-gradient(currentColor_1px,transparent_1px)] [background-size:22px_22px] [mask-image:linear-gradient(120deg,#000,transparent_60%)]" />
+            <span aria-hidden className="cp-hello">HELLO</span>
 
-      {/* Grid: Form & Side Contact Cards */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
-        {/* Contact Form matching exact image specs */}
-        <div className="lg:col-span-8 bg-white p-5 sm:p-8 rounded-3xl border border-gray-100 shadow-md">
-          {/* Submission Toast Alert */}
-          {submitted && (
-            <div className="mb-6 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center gap-3 animate-in fade-in slide-in-from-top-2">
-              <svg className="w-6 h-6 text-emerald-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
+            <div className="relative grid lg:grid-cols-[1fr_1.15fr] gap-10 lg:gap-14 items-start">
+              {/* ── Left: pitch + details ── */}
               <div>
-                <h4 className="font-bold text-sm">Message Sent Successfully!</h4>
-                <p className="text-xs text-emerald-700">Thank you for reaching out. Harivarsan will respond to your email shortly.</p>
+                <p className="font-mono text-xs uppercase tracking-[0.2em] opacity-75">06 — Contact</p>
+                <h2 className="mt-4 text-4xl md:text-6xl font-bold tracking-tight leading-[1.08]">
+                  {headline.map((w, i) => (
+                    <span key={w} className="cp-word-mask">
+                      <span className="cp-word" style={{ transitionDelay: `${150 + i * 90}ms` }}>
+                        {w === "great" ? (
+                          <span className="relative font-serif italic font-normal">
+                            great
+                            <svg aria-hidden viewBox="0 0 200 20" preserveAspectRatio="none" className="cp-scribble absolute left-0 -bottom-1 w-full h-3">
+                              <path d="M3 14 C 40 4, 80 4, 110 10 S 170 18, 197 6" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+                            </svg>
+                          </span>
+                        ) : (
+                          w
+                        )}
+                      </span>{" "}
+                    </span>
+                  ))}
+                </h2>
+                <p className="cp-fade mt-5 max-w-md opacity-80 leading-relaxed" style={{ transitionDelay: "650ms" }}>
+                  Have a project in mind, a collaboration idea or a freelance opportunity? Send a message — I usually reply
+                  within a day.
+                </p>
+
+                <ul className="mt-10 space-y-3">
+                  {details.map((d, i) => {
+                    const Icon = d.icon;
+                    const inner = (
+                      <>
+                        <span className="cp-detail__icon w-12 h-12 rounded-2xl grid place-items-center flex-shrink-0">
+                          <Icon size={19} />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-xs opacity-70">{d.title}</span>
+                          <span className="block font-semibold truncate">{d.value}</span>
+                        </span>
+                      </>
+                    );
+                    return (
+                      <li
+                        key={d.title}
+                        className="cp-fade cp-detail group flex items-center gap-2 rounded-2xl p-3"
+                        style={{ transitionDelay: `${750 + i * 110}ms` }}
+                      >
+                        {d.link ? (
+                          <a href={d.link} className="flex flex-1 min-w-0 items-center gap-4">{inner}</a>
+                        ) : (
+                          <div className="flex flex-1 min-w-0 items-center gap-4">{inner}</div>
+                        )}
+                        {d.copy && (
+                          <button
+                            type="button"
+                            onClick={copyEmail}
+                            className="cp-copy relative w-10 h-10 rounded-xl grid place-items-center cursor-pointer flex-shrink-0"
+                            aria-label="Copy email address"
+                          >
+                            {copied ? <Check size={16} /> : <Copy size={16} />}
+                            <span className={`cp-copy__tip ${copied ? "is-on" : ""}`}>Copied!</span>
+                          </button>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+
+                <p className="cp-fade mt-10 inline-flex items-center gap-2 rounded-full border border-current/25 bg-current/10 px-4 py-2 text-sm font-medium" style={{ transitionDelay: "1100ms" }}>
+                  <span className="relative flex w-2 h-2">
+                    <span className="absolute inset-0 rounded-full bg-current animate-ping opacity-60" />
+                    <span className="relative w-2 h-2 rounded-full bg-current" />
+                  </span>
+                  Open to new projects
+                </p>
+              </div>
+
+              {/* ── Right: form card ── */}
+              <div className="cp-form-wrap relative">
+                <span aria-hidden className="cp-form-ring" />
+                <div className="cp-form relative rounded-3xl bg-surface text-foreground p-6 md:p-8 overflow-hidden">
+                  {status === "sent" || status === "mailto" ? (
+                    <div className="cp-done flex flex-col items-center text-center py-10">
+                      <svg viewBox="0 0 80 80" className="w-24 h-24" aria-hidden>
+                        <circle cx="40" cy="40" r="36" className="cp-done__circle" />
+                        <path d="M24 41 L35 52 L57 29" className="cp-done__tick" />
+                      </svg>
+                      {status === "sent" ? (
+                        <>
+                          <p className="mt-6 text-2xl font-bold">Message sent!</p>
+                          <p className="mt-2 max-w-xs text-sm text-muted">
+                            Thanks, {form.fullName.split(" ")[0]}. I&apos;ve got your message and usually reply within 24 hours.
+                          </p>
+                        </>
+                      ) : (
+                        <>
+                          <p className="mt-6 text-2xl font-bold">Almost there!</p>
+                          <p className="mt-2 max-w-xs text-sm text-muted">
+                            Your email app should have opened with the message ready — just press send. If nothing opened,
+                            email me at <a href={`mailto:${EMAIL}`} className="text-accent font-semibold">{EMAIL}</a>.
+                          </p>
+                        </>
+                      )}
+                      <button onClick={reset} className="btn-ghost mt-8 px-5 py-2.5 rounded-full text-sm cursor-pointer">
+                        Write another message
+                      </button>
+                    </div>
+                  ) : (
+                    <form onSubmit={handleSubmit} className="space-y-4">
+                      <div className="flex items-center justify-between">
+                        <p className="text-lg font-semibold">Send a message</p>
+                        <span className="text-xs text-muted">* required</span>
+                      </div>
+
+                      {/* topic chips */}
+                      <div>
+                        <p className="mb-2.5 text-xs font-medium text-muted">I&apos;m interested in…</p>
+                        <div className="flex flex-wrap gap-2">
+                          {topics.map((t) => (
+                            <button
+                              key={t}
+                              type="button"
+                              onClick={() => setTopic(t)}
+                              aria-pressed={topic === t}
+                              className={`cp-chip rounded-full px-3.5 py-1.5 text-xs font-medium cursor-pointer ${topic === t ? "is-on" : ""}`}
+                            >
+                              {t}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="grid sm:grid-cols-2 gap-4">
+                        <Field label="Full name" required value={form.fullName} onChange={(v) => setForm({ ...form, fullName: v })} />
+                        <Field label="Email address" type="email" required value={form.email} onChange={(v) => setForm({ ...form, email: v })} />
+                      </div>
+                      <Field label="Tell me about your project" textarea required max={600} value={form.message} onChange={(v) => setForm({ ...form, message: v })} />
+
+                      <button
+                        type="submit"
+                        disabled={status === "sending"}
+                        className={`cp-send btn-gradient w-full inline-flex items-center justify-center gap-2 px-8 py-4 rounded-full text-sm cursor-pointer overflow-hidden ${
+                          status === "sending" ? "is-sending" : ""
+                        }`}
+                      >
+                        <span>{status === "sending" ? "Sending…" : "Send message"}</span>
+                        <Send size={16} className="cp-send__plane" />
+                      </button>
+                      {error && (
+                        <p role="alert" className="text-center text-sm text-red-600 dark:text-red-400">{error}</p>
+                      )}
+                      <p className="text-center text-[11px] text-muted">I reply to every message, usually within 24 hours.</p>
+                    </form>
+                  )}
+                </div>
               </div>
             </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5">
-            {/* Input Row: Full Name & Email Address */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Full Name</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Full Name"
-                  value={formData.fullName}
-                  onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                  className="w-full px-4 py-3 bg-gray-50/50 border border-gray-200 rounded-xl text-sm focus:outline-none transition-all duration-200 focus:bg-white focus:shadow-sm"
-                  style={{ borderColor: undefined }}
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Email Address</label>
-                <input
-                  type="email"
-                  required
-                  placeholder="Email Address"
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="w-full px-4 py-3 bg-gray-50/50 border border-gray-200 rounded-xl text-sm focus:outline-none transition-all duration-200 focus:bg-white focus:shadow-sm"
-                />
-              </div>
-            </div>
-
-            {/* Subject Input */}
-            <div>
-              <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Subject</label>
-              <input
-                type="text"
-                placeholder="Subject"
-                value={formData.subject}
-                onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                className="w-full px-4 py-3 bg-gray-50/50 border border-gray-200 rounded-xl text-sm focus:outline-none transition-all duration-200 focus:bg-white focus:shadow-sm"
-              />
-            </div>
-
-            {/* Message Textarea */}
-            <div>
-              <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Your Message</label>
-              <textarea
-                rows={5}
-                required
-                placeholder="Your Message"
-                value={formData.message}
-                onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                className="w-full px-4 py-3 bg-gray-50/50 border border-gray-200 rounded-xl text-sm focus:outline-none transition-all duration-200 focus:bg-white focus:shadow-sm resize-y"
-              />
-            </div>
-
-            {/* Submit Button */}
-            <div className="pt-2">
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full sm:w-auto px-8 py-3.5 text-white font-bold text-sm rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-75 flex items-center justify-center gap-2 cursor-pointer"
-                style={{ backgroundColor: themeColor }}
-              >
-                {isSubmitting ? (
-                  <>
-                    <svg className="w-4 h-4 animate-spin text-white" fill="none" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                    </svg>
-                    <span>Sending...</span>
-                  </>
-                ) : (
-                  <>
-                    <span>Send Message</span>
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                    </svg>
-                  </>
-                )}
-              </button>
-            </div>
-          </form>
-        </div>
-
-        {/* Side Info Cards */}
-        <div className="lg:col-span-4 space-y-4">
-          {contactDetails.map((detail, idx) => (
-            <div
-              key={idx}
-              className="p-5 bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-all duration-300 flex items-start gap-4 group"
-            >
-              <div
-                className="p-3 rounded-xl text-white shadow-sm transition-transform duration-300 group-hover:scale-110 flex-shrink-0"
-                style={{ backgroundColor: themeColor }}
-              >
-                {detail.icon}
-              </div>
-              <div className="overflow-hidden">
-                <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider">{detail.title}</h4>
-                {detail.link ? (
-                  <a
-                    href={detail.link}
-                    className="text-xs font-bold text-gray-800 hover:underline mt-0.5 block truncate"
-                    style={{ color: themeColor }}
-                  >
-                    {detail.value}
-                  </a>
-                ) : (
-                  <p className="text-xs font-bold text-gray-800 mt-0.5">{detail.value}</p>
-                )}
-              </div>
-            </div>
-          ))}
-
-          {/* Availability Status Card */}
-          <div className="p-5 bg-emerald-50/60 rounded-2xl border border-emerald-100 text-emerald-900">
-            <div className="flex items-center gap-2 mb-1">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping" />
-              <h4 className="text-xs font-extrabold uppercase tracking-wider text-emerald-800">Status</h4>
-            </div>
-            <p className="text-xs font-semibold text-emerald-700">Currently accepting new design & development projects!</p>
           </div>
-        </div>
+        </Reveal>
       </div>
     </section>
   );
 }
-
