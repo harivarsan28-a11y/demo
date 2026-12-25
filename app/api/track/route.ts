@@ -42,7 +42,7 @@ export async function POST(request: Request) {
   const device = /iPad|Tablet/i.test(ua) ? "tablet" : /Mobi|Android|iPhone/i.test(ua) ? "mobile" : "desktop";
   const day = new Date().toISOString().slice(0, 10);
   const visitor = createHash("sha256")
-    .update(`${process.env.SESSION_SECRET ?? ""}|${day}|${ip}|${ua}`)
+    .update(`${process.env.SESSION_SECRET ?? process.env.ADMIN_PASSWORD ?? ""}|${day}|${ip}|${ua}`)
     .digest("hex")
     .slice(0, 16);
 

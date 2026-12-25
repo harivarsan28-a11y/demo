@@ -8,7 +8,7 @@ import { defaultTestimonials } from "@/lib/defaults";
 
 export default function TestimonialsSection({ testimonials = defaultTestimonials }: { testimonials?: Testimonial[] }) {
   return (
-    <section id="testimonials" className="relative py-24 md:py-32">
+    <section id="testimonials" className="relative py-16 sm:py-24 md:py-32">
       <div className="mx-auto max-w-6xl px-6">
         <Reveal>
           <SectionHeading index="✦" section="Testimonials" />

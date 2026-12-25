@@ -64,7 +64,7 @@ export default function VisitorsPanel({ stats }: { stats: VisitorStats }) {
         ))}
       </div>
 
-      <div className="mt-6 grid lg:grid-cols-[1fr_15rem] gap-6">
+      <div className="mt-6 grid lg:grid-cols-[1fr_15rem] gap-6 [&>*]:min-w-0">
         {/* Daily views */}
         <div>
           <p className="mb-3 text-xs font-medium text-slate-500">Page views per day · last 14 days</p>

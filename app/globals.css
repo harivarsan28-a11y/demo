@@ -77,6 +77,8 @@ body {
   font-family: var(--font-geist-sans), system-ui, sans-serif;
   overflow-x: hidden;
 }
+/* never let anything make the page wider than the screen (phones zoom out otherwise) */
+html, body { overflow-x: clip; max-width: 100%; }
 
 section[id] {
   scroll-margin-top: 88px;
@@ -396,7 +398,8 @@ h2 .text-gradient {
 .animate-pop { animation: popIn 0.8s cubic-bezier(0.2, 0.9, 0.3, 1.25) both; }
 .animate-orbit { animation: spinSlow 36s linear infinite; }
 .animate-orbit-reverse { display: grid; animation: spinSlow 36s linear infinite reverse; }
-.orbit { --orbit-r: 200px; }
+.orbit { --orbit-r: 150px; }
+@media (min-width: 640px) { .orbit { --orbit-r: 200px; } }
 @media (min-width: 768px) { .orbit { --orbit-r: 220px; } }
 @keyframes scrollDot {
   0%, 100% { transform: translateY(0); opacity: 1; }
@@ -2616,4 +2619,25 @@ a.ft-info:hover .ft-info__icon { background: var(--accent-gradient); color: #fff
 @media (prefers-reduced-motion: reduce) {
   .cv-modal, .cv-modal__panel, .cv-frame, .cv-summary, .cv-summary__seal { animation: none; }
   .cv-frame, .cv-summary { transform: none !important; }
+}
+
+/* ============================================================
+   Mobile & small-screen fixes
+   ============================================================ */
+/* the 3D carousel and process road may reach past the screen edge — trim at the edge */
+#services { overflow-x: clip; }
+@media (max-width: 640px) {
+  .sc-stage { height: 540px; }
+  .sc-card { --w: min(440px, calc(100vw - 40px)); padding: 24px; min-height: 480px; }
+  .sc-card:not(.is-on) { opacity: 0; pointer-events: none; }
+}
+/* bigger finger targets for tiny dots / links */
+.sc-dot, .tc-dot, .pr-dot { position: relative; }
+.sc-dot::after, .tc-dot::after, .pr-dot::after { content: ""; position: absolute; inset: -12px -6px; }
+@media (max-width: 640px) {
+  footer ul a { padding-block: 6px; }
+}
+/* very small labels: keep readable on phones */
+@media (max-width: 640px) {
+  .text-\[9px\] { font-size: 10px; }
 }

@@ -124,7 +124,7 @@ export default function ResumeSection({
                         setFilter(f.id);
                         setActive(0);
                       }}
-                      className={`relative z-10 flex items-center gap-2 px-5 py-2 rounded-full text-sm font-medium cursor-pointer transition-colors duration-300 ${
+                      className={`relative z-10 flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-5 py-2 rounded-full text-sm font-medium cursor-pointer transition-colors duration-300 ${
                         on ? "text-[color:var(--on-accent)]" : "text-muted hover:text-foreground"
                       }`}
                       style={on && !tab.width ? { background: "var(--accent-gradient)" } : undefined}
@@ -288,7 +288,7 @@ export default function ResumeSection({
         </div>
 
         {/* ── Certifications: ticket cards, click to view ── */}
-        <div className="mt-6 grid sm:grid-cols-2 gap-4">
+        <div className="mt-6 grid sm:grid-cols-2 gap-4 [&>*]:min-w-0">
           {certifications.map((c, i) => (
             <Reveal key={c.title} delay={i * 100} variant="zoom">
               <button type="button" onClick={() => setCert(c)} className="cert-ticket card group relative flex w-full items-stretch overflow-hidden text-left cursor-pointer" aria-label={`View certificate: ${c.title}`}>

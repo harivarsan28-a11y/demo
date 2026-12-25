@@ -183,7 +183,7 @@ export default async function AdminDashboard() {
       )}
 
       {ready && !tablesMissing && (
-        <div className="grid lg:grid-cols-[1.1fr_1fr] gap-6">
+        <div className="grid lg:grid-cols-[1.1fr_1fr] gap-6 [&>*]:min-w-0">
           {/* Recent messages */}
           <section className="adm-card adm-in p-6" style={{ animationDelay: "420ms" }}>
             <div className="flex items-center justify-between">

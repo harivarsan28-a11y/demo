@@ -41,7 +41,7 @@ export default function ServicesSection({ services, plans, process }: { services
           </h3>
           <p className="mb-12 text-center text-muted">Starting prices — every project gets a custom quote.</p>
         </Reveal>
-        <div className="grid md:grid-cols-3 gap-5 items-stretch">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch">
           {plans.map((p, i) => (
             <Reveal key={`${p.name}-${i}`} delay={i * 120} variant="tilt">
               <div
@@ -59,7 +59,7 @@ export default function ServicesSection({ services, plans, process }: { services
                 <p className={`mt-1 text-sm ${p.featured ? "opacity-80" : "text-muted"}`}>{p.note}</p>
                 <p className="mt-6 flex items-end gap-1.5">
                   <span className="text-xs opacity-70 mb-2">from</span>
-                  <span className={`text-5xl font-bold tracking-tight ${p.featured ? "" : "text-foreground"}`}>{p.price}</span>
+                  <span className={`text-4xl lg:text-5xl font-bold tracking-tight ${p.featured ? "" : "text-foreground"}`}>{p.price}</span>
                 </p>
                 <ul className={`mt-7 pt-6 space-y-3 flex-1 border-t ${p.featured ? "border-current/20" : "border-line"}`}>
                   {p.features.map((f, j) => (

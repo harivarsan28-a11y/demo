@@ -112,13 +112,13 @@ export default function HomeSection() {
         </div>
 
         {/* Portrait stage */}
-        <div className="relative mx-auto mt-16 w-full max-w-4xl h-[440px] md:h-[480px]">
+        <div className="relative mx-auto mt-12 sm:mt-16 w-full max-w-4xl h-[360px] sm:h-[440px] md:h-[480px]">
           {/* Glow */}
           <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[380px] h-[380px] rounded-full blur-3xl opacity-40 animate-pulse"
             style={{ background: "var(--accent-gradient)" }} />
 
           {/* Orbit ring with icons */}
-          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] md:w-[440px] md:h-[440px] animate-pop" style={{ animationDelay: "1s" }}>
+          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[310px] h-[310px] sm:w-[400px] sm:h-[400px] md:w-[440px] md:h-[440px] animate-pop" style={{ animationDelay: "1s" }}>
             <div className="orbit absolute inset-0 rounded-full border border-dashed border-accent/30 animate-orbit">
               {orbit.map((Icon, i) => {
                 const angle = (360 / orbit.length) * i;
@@ -140,7 +140,7 @@ export default function HomeSection() {
           {/* Portrait */}
           <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" style={parallax(14)}>
             <div className="animate-pop" style={{ animationDelay: "700ms" }}>
-              <div className="relative w-64 h-64 md:w-72 md:h-72 rounded-full p-[4px] shadow-2xl" style={{ background: "var(--accent-gradient)" }}>
+              <div className="relative w-52 h-52 sm:w-64 sm:h-64 md:w-72 md:h-72 rounded-full p-[4px] shadow-2xl" style={{ background: "var(--accent-gradient)" }}>
                 <div className="relative w-full h-full rounded-full overflow-hidden bg-surface ring-8 ring-surface/70">
                   <Image src={settings.photo || "/alex-avatar.jpg"} alt={settings.fullName} fill loading="eager" className="object-cover scale-105" />
                 </div>
@@ -204,7 +204,7 @@ export default function HomeSection() {
       </div>
 
       {/* Creative marquee: two crossing bands that react to scrolling */}
-      <div className="hero-marquee relative mt-14 h-44 md:h-52">
+      <div className="hero-marquee relative mt-8 sm:mt-14 h-40 md:h-52">
         {/* back band — dark, small caps, runs the other way */}
         <div className="hm-back absolute -inset-x-10 top-1/2 -translate-y-1/2 rotate-[3deg]">
           <VelocityMarquee speed={40} direction={-1} skew={false} className="py-4">

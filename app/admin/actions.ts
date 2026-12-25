@@ -17,7 +17,7 @@ import { defaultSettings, settingsGroups } from "@/lib/settings";
 /* ── auth ── */
 
 export async function login(_prev: { error?: string } | undefined, formData: FormData) {
-  if (!isAdminConfigured()) return { error: "Admin is not configured. Set ADMIN_PASSWORD and SESSION_SECRET in .env.local." };
+  if (!isAdminConfigured()) return { error: "Admin is not configured. Set ADMIN_PASSWORD (in .env.local, or in Vercel → Settings → Environment Variables)." };
   const h = await headers();
   const ip = (h.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
   if (!rateLimit(`login:${ip}`, 5, 15 * 60 * 1000)) return { error: "Too many attempts. Try again in 15 minutes." };

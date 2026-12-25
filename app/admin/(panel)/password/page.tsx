@@ -25,7 +25,7 @@ export default async function PasswordPage() {
         </p>
       )}
 
-      <div className="grid lg:grid-cols-[1.4fr_1fr] gap-6 items-start">
+      <div className="grid lg:grid-cols-[1.4fr_1fr] gap-6 items-start [&>*]:min-w-0">
         <PasswordForm dbReady={dbReady} />
 
         <aside className="space-y-4">

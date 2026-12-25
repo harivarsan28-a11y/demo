@@ -74,8 +74,16 @@ export default async function AdminLoginPage() {
             <LoginForm />
           ) : (
             <p className="mt-8 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-              Admin is not set up yet. Add <code>ADMIN_PASSWORD</code> and <code>SESSION_SECRET</code> to <code>.env.local</code>, then
-              restart the server.
+              {process.env.VERCEL ? (
+                <>
+                  Admin is not set up on the live site yet. In Vercel open <b>Settings → Environment Variables</b>, add{" "}
+                  <code>ADMIN_PASSWORD</code> (your admin password), then <b>Redeploy</b>.
+                </>
+              ) : (
+                <>
+                  Admin is not set up yet. Add <code>ADMIN_PASSWORD</code> to <code>.env.local</code>, then restart the server.
+                </>
+              )}
             </p>
           )}
 

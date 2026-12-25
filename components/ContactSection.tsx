@@ -145,7 +145,7 @@ export default function ContactSection() {
   };
 
   return (
-    <section id="contact" className="relative py-24 md:py-32">
+    <section id="contact" className="relative py-16 sm:py-24 md:py-32">
       <div className="mx-auto max-w-6xl px-6">
         <Reveal variant="zoom">
           <div
@@ -161,7 +161,7 @@ export default function ContactSection() {
             <div aria-hidden className="absolute inset-0 opacity-20 [background-image:radial-gradient(currentColor_1px,transparent_1px)] [background-size:22px_22px] [mask-image:linear-gradient(120deg,#000,transparent_60%)]" />
             <span aria-hidden className="cp-hello">HELLO</span>
 
-            <div className="relative grid lg:grid-cols-[1fr_1.15fr] gap-10 lg:gap-14 items-start">
+            <div className="relative grid lg:grid-cols-[1fr_1.15fr] gap-10 lg:gap-14 items-start [&>*]:min-w-0">
               {/* ── Left: pitch + details ── */}
               <div>
                 <p className="font-mono text-xs uppercase tracking-[0.2em] opacity-75">06 — Contact</p>
@@ -198,7 +198,7 @@ export default function ContactSection() {
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="block text-xs opacity-70">{d.title}</span>
-                          <span className="block font-semibold truncate">{d.value}</span>
+                          <span className="block font-semibold [overflow-wrap:anywhere] sm:truncate">{d.value}</span>
                         </span>
                       </>
                     );

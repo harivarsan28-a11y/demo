@@ -9,14 +9,20 @@ import { verifyPassword } from "./password";
 const COOKIE = "admin_session";
 const MAX_AGE = 60 * 60 * 24 * 7; // 7 days
 
+/**
+ * Key that signs the login cookie. SESSION_SECRET is used when set (32+ characters);
+ * otherwise one is derived from ADMIN_PASSWORD, so a host only needs ADMIN_PASSWORD.
+ */
 function secretKey() {
   const secret = process.env.SESSION_SECRET;
-  if (!secret || secret.length < 32) throw new Error("SESSION_SECRET must be set (at least 32 characters)");
-  return new TextEncoder().encode(secret);
+  if (secret && secret.length >= 32) return new TextEncoder().encode(secret);
+  const pw = process.env.ADMIN_PASSWORD;
+  if (!pw) throw new Error("ADMIN_PASSWORD must be set");
+  return new Uint8Array(createHash("sha256").update(`portfolio-admin-session:v1:${pw}`).digest());
 }
 
 export function isAdminConfigured() {
-  return Boolean(process.env.ADMIN_PASSWORD && process.env.SESSION_SECRET && process.env.SESSION_SECRET.length >= 32);
+  return Boolean(process.env.ADMIN_PASSWORD);
 }
 
 export interface AuthRecord {

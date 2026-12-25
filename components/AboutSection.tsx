@@ -146,7 +146,7 @@ export default function AboutSection({ services }: { services: Service[] }) {
     { ...parseStat(st.statAwards), label: "Design awards" },
   ];
   return (
-    <section id="about" className="relative py-24 md:py-32">
+    <section id="about" className="relative py-16 sm:py-24 md:py-32">
       <div className="mx-auto max-w-6xl px-6">
         <Reveal>
           <SectionHeading index="01" section="About" />
@@ -185,7 +185,7 @@ export default function AboutSection({ services }: { services: Service[] }) {
                   </div>
 
                   {/* Spinning text badge */}
-                  <div className="tilt-badge absolute -top-7 -right-6 w-28 h-28">
+                  <div className="tilt-badge absolute -top-6 right-0 sm:-top-7 sm:-right-6 w-24 h-24 sm:w-28 sm:h-28">
                     <div className="absolute inset-0 rounded-full bg-surface border border-line shadow-xl" />
                     <svg viewBox="0 0 100 100" className="absolute inset-0 animate-spin-slow" aria-hidden>
                       <defs>
