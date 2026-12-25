@@ -76,8 +76,14 @@ export default async function AdminLoginPage() {
             <p className="mt-8 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
               {process.env.VERCEL ? (
                 <>
-                  Admin is not set up on the live site yet. In Vercel open <b>Settings → Environment Variables</b>, add{" "}
-                  <code>ADMIN_PASSWORD</code> (your admin password), then <b>Redeploy</b>.
+                  Admin is not set up on this deployment yet. In Vercel open <b>Settings → Environment Variables</b>, add{" "}
+                  <code>ADMIN_PASSWORD</code> (your admin password) and tick the{" "}
+                  <b>{process.env.VERCEL_ENV === "production" ? "Production" : process.env.VERCEL_ENV === "preview" ? "Preview" : "Production and Preview"}</b>{" "}
+                  environment, then <b>Redeploy</b>.
+                  <span className="mt-2 block text-xs text-amber-700/80">
+                    This deployment: {process.env.VERCEL_ENV ?? "unknown"}
+                    {process.env.VERCEL_GIT_COMMIT_SHA ? ` · ${process.env.VERCEL_GIT_COMMIT_SHA.slice(0, 7)}` : ""}
+                  </span>
                 </>
               ) : (
                 <>
