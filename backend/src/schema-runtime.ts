@@ -1,5 +1,5 @@
-import { isDbConfigured, query } from "./db";
-import { migrate } from "../../database/migrate";
+import { isDbConfigured, query } from "./db.js";
+import { migrate } from "../../database/migrate.js";
 
 const g = globalThis as unknown as { portfolioSchema?: Promise<void> };
 

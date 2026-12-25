@@ -1,8 +1,8 @@
 import { Router } from "express";
-import { TOKEN_MAX_AGE, bearer, checkPassword, getAuthRecord, isAdminConfigured, signToken, verifyToken } from "../auth";
-import { isDbConfigured } from "../db";
-import { rateLimit } from "../rate-limit";
-import { clientIp } from "../client";
+import { TOKEN_MAX_AGE, bearer, checkPassword, getAuthRecord, isAdminConfigured, signToken, verifyToken } from "../auth.js";
+import { isDbConfigured } from "../db.js";
+import { rateLimit } from "../rate-limit.js";
+import { clientIp } from "../client.js";
 
 export const authRoutes = Router();
 

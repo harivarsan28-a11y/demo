@@ -1,12 +1,12 @@
 import { Router } from "express";
 import { createHash } from "node:crypto";
-import { isDbConfigured, query } from "../db";
-import { ensureSchema } from "../schema-runtime";
-import { getSettings, getSiteContent } from "../content";
-import { notifyNewMessage } from "../notify";
-import { rateLimit } from "../rate-limit";
-import { bearer, isAdminConfigured, verifyToken } from "../auth";
-import { clientIp } from "../client";
+import { isDbConfigured, query } from "../db.js";
+import { ensureSchema } from "../schema-runtime.js";
+import { getSettings, getSiteContent } from "../content.js";
+import { notifyNewMessage } from "../notify.js";
+import { rateLimit } from "../rate-limit.js";
+import { bearer, isAdminConfigured, verifyToken } from "../auth.js";
+import { clientIp } from "../client.js";
 
 export const publicRoutes = Router();
 

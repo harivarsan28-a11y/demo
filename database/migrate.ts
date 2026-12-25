@@ -1,5 +1,5 @@
-import type { Query } from "./types";
-import { contentTables, pageViewsTable, uploadsTable } from "./schema";
+import type { Query } from "./types.js";
+import { contentTables, pageViewsTable, uploadsTable } from "./schema.js";
 
 /**
  * Brings an existing database up to date: creates the uploads and page_views tables,

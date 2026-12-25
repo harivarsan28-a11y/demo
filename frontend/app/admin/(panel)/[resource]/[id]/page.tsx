@@ -7,6 +7,7 @@ import { getResource, toFormValue } from "@/lib/resources";
 import PageHeader from "@/components/admin/PageHeader";
 import ImageField from "@/components/admin/ImageField";
 import { saveItem } from "../../../actions";
+import SubmitButton from "@/components/admin/SubmitButton";
 
 export const dynamic = "force-dynamic";
 
@@ -100,7 +101,7 @@ export default async function ResourceEditPage({ params }: { params: Promise<{ r
           })}
         </div>
         <div className="mt-8 pt-6 border-t border-slate-100 flex flex-wrap gap-3">
-          <button className="adm-btn"><Save size={16} /> {isNew ? `Create ${res.singular}` : "Save changes"}</button>
+          <SubmitButton pendingText={isNew ? "Creating…" : "Saving…"}><Save size={16} /> {isNew ? `Create ${res.singular}` : "Save changes"}</SubmitButton>
           <Link href={`/admin/${res.key}`} className="adm-btn-ghost !px-5">Cancel</Link>
         </div>
       </form>

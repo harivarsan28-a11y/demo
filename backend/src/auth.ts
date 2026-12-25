@@ -1,8 +1,8 @@
 import type { NextFunction, Request, Response } from "express";
 import { SignJWT, jwtVerify } from "jose";
 import { createHash, timingSafeEqual } from "node:crypto";
-import { isDbConfigured, query } from "./db";
-import { verifyPassword } from "./password";
+import { isDbConfigured, query } from "./db.js";
+import { verifyPassword } from "./password.js";
 
 export const TOKEN_MAX_AGE = 60 * 60 * 24 * 7; // 7 days
 

@@ -1,10 +1,10 @@
 import express, { type NextFunction, type Request, type Response } from "express";
 import cors from "cors";
-import { publicRoutes } from "./routes/public";
-import { authRoutes } from "./routes/auth";
-import { adminRoutes } from "./routes/admin";
-import { isAdminConfigured } from "./auth";
-import { isDbConfigured } from "./db";
+import { publicRoutes } from "./routes/public.js";
+import { authRoutes } from "./routes/auth.js";
+import { adminRoutes } from "./routes/admin.js";
+import { isAdminConfigured } from "./auth.js";
+import { isDbConfigured } from "./db.js";
 
 const app = express();
 app.disable("x-powered-by");
@@ -33,7 +33,12 @@ app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
   res.status(500).json({ error: "Something went wrong on the server." });
 });
 
-const port = Number(process.env.PORT) || 4000;
-app.listen(port, () => {
-  console.log(`Portfolio backend on http://localhost:${port}  (admin: ${isAdminConfigured() ? "on" : "off"}, database: ${isDbConfigured() ? "on" : "off"})`);
-});
+// On Vercel the app is exported and run as a serverless function; elsewhere (local, Render) it listens on a port.
+if (!process.env.VERCEL) {
+  const port = Number(process.env.PORT) || 4000;
+  app.listen(port, () => {
+    console.log(`Portfolio backend on http://localhost:${port}  (admin: ${isAdminConfigured() ? "on" : "off"}, database: ${isDbConfigured() ? "on" : "off"})`);
+  });
+}
+
+export default app;

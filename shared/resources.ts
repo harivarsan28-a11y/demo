@@ -1,7 +1,12 @@
 // Content types the admin can edit. Each field's `name` is the MySQL column.
 // The admin list, forms and save logic are all generated from this config.
 
-import { ICON_NAMES } from "./icon-names";
+// Icons the admin can pick for services and process steps (names of lucide-react icons).
+export const ICON_NAMES = [
+  "Monitor", "PenTool", "Code2", "Smartphone", "Search", "Lightbulb", "Rocket", "Palette", "Layers", "Zap",
+  "Sparkles", "Globe2", "ShoppingCart", "BarChart3", "Camera", "Megaphone", "Database", "Server", "Brush",
+  "Wand2", "LayoutGrid", "Gauge", "ShieldCheck", "MessageSquare",
+] as const;
 
 export type FieldType = "text" | "textarea" | "number" | "select" | "lines" | "blocks" | "color" | "image";
 

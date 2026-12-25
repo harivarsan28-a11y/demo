@@ -1,11 +1,11 @@
-import { isDbConfigured, query } from "./db";
-import { ensureSchema } from "./schema-runtime";
+import { isDbConfigured, query } from "./db.js";
+import { ensureSchema } from "./schema-runtime.js";
 import {
   defaultCertifications, defaultPlans, defaultPosts, defaultProcess, defaultProjects, defaultServices, defaultSkills,
   defaultTestimonials, defaultTimeline, defaultTools,
-} from "../../shared/defaults";
-import { mergeSettings, defaultSettings, type SiteSettings } from "../../shared/settings";
-import type { SiteContent } from "../../shared/types";
+} from "../../shared/defaults.js";
+import { mergeSettings, defaultSettings, type SiteSettings } from "../../shared/settings.js";
+import type { SiteContent } from "../../shared/types.js";
 
 type Row = Record<string, unknown>;
 

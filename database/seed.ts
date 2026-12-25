@@ -1,7 +1,7 @@
 import {
   defaultCertifications, defaultPlans, defaultPosts, defaultProcess, defaultProjects, defaultServices, defaultSkills,
   defaultTestimonials, defaultTimeline, defaultTools,
-} from "../shared/defaults";
+} from "../shared/defaults.js";
 
 type Row = Record<string, string | number | null>;
 

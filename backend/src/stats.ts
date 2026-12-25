@@ -1,6 +1,6 @@
-import { isDbConfigured, query } from "./db";
-import { ensureSchema } from "./schema-runtime";
-import type { DayStat, VisitorStats } from "../../shared/types";
+import { isDbConfigured, query } from "./db.js";
+import { ensureSchema } from "./schema-runtime.js";
+import type { DayStat, VisitorStats } from "../../shared/types.js";
 export type { DayStat, VisitorStats };
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);

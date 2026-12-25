@@ -1,16 +1,16 @@
 import express, { Router } from "express";
-import { getPool, isDbConfigured, query } from "../db";
-import { ensureSchema } from "../schema-runtime";
-import { hashPassword } from "../password";
-import { checkPassword, requireAdmin, signToken, TOKEN_MAX_AGE } from "../auth";
-import { rateLimit } from "../rate-limit";
-import { clientIp } from "../client";
-import { getVisitorStats } from "../stats";
-import { getSettings } from "../content";
-import { adminAuthTable, contentTables, schemaStatements } from "../../../database/schema";
-import { starterRows } from "../../../database/seed";
-import { getResource, linesToArray, resources, slugify, textToBlocks } from "../../../shared/resources";
-import { defaultSettings, settingsGroups } from "../../../shared/settings";
+import { isDbConfigured, query, transaction } from "../db.js";
+import { ensureSchema } from "../schema-runtime.js";
+import { hashPassword } from "../password.js";
+import { checkPassword, requireAdmin, signToken, TOKEN_MAX_AGE } from "../auth.js";
+import { rateLimit } from "../rate-limit.js";
+import { clientIp } from "../client.js";
+import { getVisitorStats } from "../stats.js";
+import { getSettings } from "../content.js";
+import { adminAuthTable, contentTables, schemaStatements } from "../../../database/schema.js";
+import { starterRows } from "../../../database/seed.js";
+import { getResource, linesToArray, resources, slugify, textToBlocks } from "../../../shared/resources.js";
+import { defaultSettings, settingsGroups } from "../../../shared/settings.js";
 
 export const adminRoutes = Router();
 adminRoutes.use("/admin", requireAdmin);
@@ -80,29 +80,21 @@ adminRoutes.get("/admin/unread", async (_req, res) => {
 
 /** Fills every content table that is still empty with the built-in content. */
 async function seedEmptyTables() {
-  const conn = await getPool().getConnection();
-  try {
-    await conn.beginTransaction();
+  await transaction(async (q) => {
     for (const [table, rows] of Object.entries(starterRows())) {
       if (!isContentTable(table) || rows.length === 0) continue;
-      const [cnt] = await conn.query(`SELECT COUNT(*) AS n FROM \`${table}\``);
-      if (Number((cnt as { n: number }[])[0].n) > 0) continue;
+      const cnt = await q<{ n: number }>(`SELECT COUNT(*) AS n FROM \`${table}\``);
+      if (Number(cnt[0].n) > 0) continue;
       const cols = Object.keys(rows[0]);
       for (const row of rows) {
-        await conn.query(
+        await q(
           `INSERT INTO \`${table}\` (${cols.map((c) => `\`${c}\``).join(", ")}) VALUES (${cols.map(() => "?").join(", ")})`,
           cols.map((c) => row[c]),
         );
       }
     }
-    await conn.query("INSERT IGNORE INTO settings (id, data) VALUES (1, ?)", [JSON.stringify(defaultSettings)]);
-    await conn.commit();
-  } catch (err) {
-    await conn.rollback();
-    throw err;
-  } finally {
-    conn.release();
-  }
+    await q("INSERT IGNORE INTO settings (id, data) VALUES (1, ?)", [JSON.stringify(defaultSettings)]);
+  });
 }
 
 /** Creates any missing tables, then copies the built-in content into the empty ones. */
@@ -173,7 +165,7 @@ adminRoutes.post("/admin/password", async (req, res) => {
     await query(adminAuthTable);
     await query(
       `INSERT INTO admin_auth (id, password_hash, session_version) VALUES (1, ?, 1)
-       ON DUPLICATE KEY UPDATE password_hash = VALUES(password_hash), session_version = session_version + 1`,
+       ON DUPLICATE KEY UPDATE password_hash = VALUES(password_hash), session_version = admin_auth.session_version + 1`,
       [await hashPassword(n)],
     );
   } catch (e) {
@@ -257,7 +249,7 @@ function toRowValues(r: NonNullable<ReturnType<typeof contentResource>>, body: R
   return values;
 }
 
-const friendly = (msg: string) => (/Duplicate entry/i.test(msg) ? "Another item already uses that slug — choose a different one." : msg);
+const friendly = (msg: string) => (/Duplicate entry|duplicate key value/i.test(msg) ? "Another item already uses that slug — choose a different one." : msg);
 
 adminRoutes.post("/admin/resources/:key", async (req, res) => {
   const r = contentResource(req.params.key);
@@ -306,17 +298,13 @@ adminRoutes.post("/admin/resources/:key/reorder", async (req, res) => {
   if (!r) return fail(res, 404, "Unknown content type");
   const ids = (Array.isArray(req.body?.ids) ? req.body.ids : []).map(Number).filter((n: number) => Number.isInteger(n) && n > 0);
   if (ids.length === 0 || ids.length > 500) return fail(res, 400, "Nothing to reorder");
-  const conn = await getPool().getConnection();
   try {
-    await conn.beginTransaction();
-    for (let i = 0; i < ids.length; i++) await conn.query(`UPDATE \`${r.table}\` SET sort_order = ? WHERE id = ?`, [(i + 1) * 10, ids[i]]);
-    await conn.commit();
+    await transaction(async (q) => {
+      for (let i = 0; i < ids.length; i++) await q(`UPDATE \`${r.table}\` SET sort_order = ? WHERE id = ?`, [(i + 1) * 10, ids[i]]);
+    });
     res.json({ ok: true });
   } catch (e) {
-    await conn.rollback();
     fail(res, 500, (e as Error).message);
-  } finally {
-    conn.release();
   }
 });
 

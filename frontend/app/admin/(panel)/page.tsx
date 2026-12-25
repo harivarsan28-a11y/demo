@@ -11,6 +11,7 @@ import CountUp from "@/components/admin/CountUp";
 import Spotlight from "@/components/admin/Spotlight";
 import VisitorsPanel from "@/components/admin/VisitorsPanel";
 import type { VisitorStats } from "@/lib/types";
+import SubmitButton from "@/components/admin/SubmitButton";
 
 export const dynamic = "force-dynamic";
 
@@ -146,7 +147,7 @@ export default async function AdminDashboard() {
             </p>
           </div>
           <form action={tablesMissing ? setupDatabase : loadStarterContent}>
-            <button className="adm-btn">{tablesMissing ? "Set up database" : "Load starter content"}</button>
+            <SubmitButton pendingText="Working…">{tablesMissing ? "Set up database" : "Load starter content"}</SubmitButton>
           </form>
         </section>
       )}

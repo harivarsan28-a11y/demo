@@ -1,7 +1,7 @@
 // Default site content. Used as the fallback when the database is not set up,
 // and as the starter content when you click "Load starter content" in the admin.
 import type {
-  Plan, ProcessStep, Service, Tool, BlogPost, Certification, Project, Skill, Testimonial, TimelineItem } from "./types";
+  Plan, ProcessStep, Service, Tool, BlogPost, Certification, Project, Skill, Testimonial, TimelineItem } from "./types.js";
 
 export const defaultProjects: Project[] = [
   {

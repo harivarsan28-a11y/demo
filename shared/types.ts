@@ -56,7 +56,7 @@ export interface BlogPost {
 }
 
 export interface Service {
-  icon: string; // lucide icon name, see lib/icon-names.ts
+  icon: string; // lucide icon name, see ICON_NAMES in resources.ts
   title: string;
   description: string;
   points: string[];

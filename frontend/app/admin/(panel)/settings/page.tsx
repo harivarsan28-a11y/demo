@@ -4,6 +4,7 @@ import { saveSettings } from "../../actions";
 import PageHeader from "@/components/admin/PageHeader";
 import ImageField from "@/components/admin/ImageField";
 import { FileText, Save } from "lucide-react";
+import SubmitButton from "@/components/admin/SubmitButton";
 
 export const dynamic = "force-dynamic";
 
@@ -84,9 +85,9 @@ export default async function SettingsPage() {
           </section>
         ))}
         <div className="sticky bottom-4 flex justify-end">
-          <button disabled={!dbReady} className="adm-btn !px-7 !py-3.5 shadow-xl">
+          <SubmitButton disabled={!dbReady} className="adm-btn !px-7 !py-3.5 shadow-xl">
             <Save size={16} /> Save settings
-          </button>
+          </SubmitButton>
         </div>
       </form>
     </div>
